@@ -1,0 +1,18 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "agy-session-statusline",
+  "displayName": "AGY Session Statusline",
+  "version": "1.0.0",
+  "description": "Zero-dependency Antigravity CLI statusLine that stacks the current session ID and full transcript.jsonl path underneath the built-in status bar for cross-agent context handoff.",
+  "author": {
+    "name": "Bowen-0x00",
+    "url": "https://github.com/Bowen-0x00"
+  },
+  "homepage": "https://github.com/Bowen-0x00/agy-session-statusline",
+  "repository": "https://github.com/Bowen-0x00/agy-session-statusline",
+  "suggestedPrompts": [
+    "Set up and enable the agy-session-statusline status bar",
+    "Run agy-session-statusline doctor to verify my status line setup",
+    "Uninstall agy-session-statusline and restore my previous settings"
+  ]
+}
