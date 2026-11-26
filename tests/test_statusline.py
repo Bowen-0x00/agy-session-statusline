@@ -1,0 +1,139 @@
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = REPO_ROOT / "scripts"
+sys.path.insert(0, str(SCRIPTS_DIR))
+
+import install  # noqa: E402
+import statusline  # noqa: E402
+
+
+class TestStatuslineRenderer(unittest.TestCase):
+    def setUp(self) -> None:
+        self._orig_env = os.environ.copy()
+        for key in (
+            "NO_COLOR",
+            "AGY_STATUSLINE_NO_COLOR",
+            "AGY_STATUSLINE_SINGLE_LINE",
+            "AGY_STATUSLINE_SHOW_FULL",
+        ):
+            os.environ.pop(key, None)
+
+    def tearDown(self) -> None:
+        os.environ.clear()
+        os.environ.update(self._orig_env)
+
+    def test_full_payload_with_cjk_and_windows_path(self) -> None:
+        os.environ["NO_COLOR"] = "1"
+        payload = {
+            "conversation_id": "9cdb7034-5435-4f9d-9dc5-95f0a42eacae",
+            "conversation_title": "中文会话标题测试",
+            "transcript_path": r"C:\Users\Bowen\.gemini\antigravity-cli\brain\9cdb7034-5435-4f9d-9dc5-95f0a42eacae\.system_generated\logs\transcript.jsonl",
+        }
+        out = statusline.render_statusline(payload)
+        self.assertEqual(
+            out,
+            "ID: 9cdb7034-5435-4f9d-9dc5-95f0a42eacae\n"
+            r"Transcript: C:\Users\Bowen\.gemini\antigravity-cli\brain\9cdb7034-5435-4f9d-9dc5-95f0a42eacae\.system_generated\logs\transcript.jsonl"
+            + "\n",
+        )
+
+    def test_session_id_fallback_synthesizes_transcript(self) -> None:
+        os.environ["NO_COLOR"] = "1"
+        out = statusline.render_statusline({"session_id": "abc-123"})
+        expected_suffix = os.path.join(
+            ".gemini",
+            "antigravity-cli",
+            "brain",
+            "abc-123",
+            ".system_generated",
+            "logs",
+            "transcript.jsonl",
+        )
+        self.assertIn("ID: abc-123\n", out)
+        self.assertIn(expected_suffix, out)
+
+    def test_empty_cid_renders_new_session(self) -> None:
+        os.environ["NO_COLOR"] = "1"
+        self.assertEqual(statusline.render_statusline({"conversation_id": ""}), "ID: (new session)\n")
+        self.assertEqual(statusline.render_statusline({}), "ID: (new session)\n")
+
+    def test_single_line_and_show_full(self) -> None:
+        os.environ["AGY_STATUSLINE_NO_COLOR"] = "1"
+        os.environ["AGY_STATUSLINE_SINGLE_LINE"] = "1"
+        os.environ["AGY_STATUSLINE_SHOW_FULL"] = "1"
+        out = statusline.render_statusline(
+            {
+                "conversation_id": "id-1",
+                "transcript_path": "/tmp/brain/id-1/.system_generated/logs/transcript.jsonl",
+            }
+        )
+        self.assertEqual(
+            out,
+            "ID: id-1 | Transcript: /tmp/brain/id-1/.system_generated/logs/transcript.jsonl | Full: "
+            + os.path.join("/tmp/brain/id-1/.system_generated/logs", "transcript_full.jsonl")
+            + "\n",
+        )
+
+    def test_ansi_codes_enabled_by_default(self) -> None:
+        out = statusline.render_statusline({"conversation_id": ""})
+        self.assertIn("\033[2mID:\033[0m (new session)\n", out)
+
+    def test_cli_handles_malformed_and_empty_stdin(self) -> None:
+        script_path = str(SCRIPTS_DIR / "statusline.py")
+        for raw in (b"", b"{not json", "[\"array\"]".encode("utf-8")):
+            proc = subprocess.run(
+                [sys.executable, script_path],
+                input=raw,
+                capture_output=True,
+            )
+            self.assertEqual(proc.returncode, 0)
+            self.assertIn(b"(new session)", proc.stdout)
+
+
+class TestInstaller(unittest.TestCase):
+    def test_install_doctor_replace_and_uninstall(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_dir = Path(tmp)
+            settings_path = cfg_dir / "settings.json"
+            settings_path.write_text(
+                json.dumps({"colorScheme": "solarized dark", "agentMode": "auto"}, indent=2) + "\n",
+                encoding="utf-8",
+            )
+
+            rc = install.main(["install", "--config-dir", str(cfg_dir)])
+            self.assertEqual(rc, 0)
+
+            self.assertTrue((cfg_dir / "statusline.py").is_file())
+            backups = list(cfg_dir.glob("settings.json.bak.*"))
+            self.assertEqual(len(backups), 1)
+
+            settings = json.loads(settings_path.read_text(encoding="utf-8"))
+            self.assertEqual(settings["colorScheme"], "solarized dark")
+            self.assertEqual(settings["agentMode"], "auto")
+            self.assertTrue(settings["statusLine"]["stack_with_default"])
+            self.assertIn("statusline.py", settings["statusLine"]["command"])
+
+            self.assertEqual(install.main(["doctor", "--config-dir", str(cfg_dir)]), 0)
+
+            rc_replace = install.main(["install", "--replace", "--no-test", "--config-dir", str(cfg_dir)])
+            self.assertEqual(rc_replace, 0)
+            settings = json.loads(settings_path.read_text(encoding="utf-8"))
+            self.assertFalse(settings["statusLine"]["stack_with_default"])
+
+            rc_uninstall = install.main(["uninstall", "--config-dir", str(cfg_dir)])
+            self.assertEqual(rc_uninstall, 0)
+            settings = json.loads(settings_path.read_text(encoding="utf-8"))
+            self.assertNotIn("statusLine", settings)
+            self.assertEqual(settings["colorScheme"], "solarized dark")
+            self.assertFalse((cfg_dir / "statusline.py").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
