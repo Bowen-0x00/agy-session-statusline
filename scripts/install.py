@@ -128,6 +128,31 @@ def run_doctor(config_dir: Path) -> int:
             ["(new session)"],
         ),
     ]
+    if config_dir.name == "antigravity-cli" and config_dir.parent.name == ".gemini":
+        buggy_transcript = str(
+            config_dir.parent
+            / "antigravity"
+            / "brain"
+            / "12345678-abcd-ef01-2345-6789abcdef01"
+            / ".system_generated"
+            / "logs"
+            / "transcript.jsonl"
+        )
+        cases.append(
+            (
+                "legacy_app_dir_rewrite",
+                json.dumps(
+                    {
+                        "conversation_id": "12345678-abcd-ef01-2345-6789abcdef01",
+                        "transcript_path": buggy_transcript,
+                    }
+                ),
+                [
+                    "ID: 12345678-abcd-ef01-2345-6789abcdef01",
+                    f"Transcript: {sample_transcript}",
+                ],
+            )
+        )
 
     shell_prefix = ["cmd", "/c"] if os.name == "nt" else ["sh", "-c"]
     for name, payload, expected_tokens in cases:

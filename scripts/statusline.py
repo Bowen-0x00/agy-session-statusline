@@ -7,12 +7,52 @@ conversation ID and transcript path so they can be shared across agents.
 
 import json
 import os
+import re
 import sys
+
+_LEGACY_APP_DIR_RE = re.compile(r"([\\/]\.gemini[\\/])antigravity([\\/]brain[\\/])")
 
 
 def _is_truthy(name: str) -> bool:
     val = os.environ.get(name, "").strip().lower()
     return val not in ("", "0", "false", "no")
+
+
+def _resolve_transcript_path(cid: str, transcript: str) -> str:
+    """Resolve the active CLI transcript path, correcting agy's upstream path bug.
+
+    Antigravity CLI currently emits `<home>/.gemini/antigravity/brain/<cid>/...`
+    in statusLine payloads even though CLI writes conversation transcripts under
+    `<home>/.gemini/antigravity-cli/brain/<cid>/...`.
+    """
+    if not transcript:
+        return os.path.join(
+            os.path.expanduser("~"),
+            ".gemini",
+            "antigravity-cli",
+            "brain",
+            cid,
+            ".system_generated",
+            "logs",
+            "transcript.jsonl",
+        )
+
+    expanded = os.path.expanduser(transcript)
+    if os.path.exists(expanded):
+        return transcript
+
+    match = _LEGACY_APP_DIR_RE.search(transcript)
+    if match:
+        cli_transcript = _LEGACY_APP_DIR_RE.sub(
+            r"\1antigravity-cli\2", transcript, count=1
+        )
+        cli_app_dir = transcript[: match.start()] + match.group(1) + "antigravity-cli"
+        if os.path.exists(os.path.expanduser(cli_transcript)) or os.path.isdir(
+            os.path.expanduser(cli_app_dir)
+        ):
+            return cli_transcript
+
+    return transcript
 
 
 def _derive_full_transcript_path(transcript_path: str) -> str:
@@ -37,17 +77,7 @@ def render_statusline(data: dict) -> str:
     if not cid:
         return f"{dim}ID:{reset} (new session)\n"
 
-    if not transcript:
-        transcript = os.path.join(
-            os.path.expanduser("~"),
-            ".gemini",
-            "antigravity-cli",
-            "brain",
-            cid,
-            ".system_generated",
-            "logs",
-            "transcript.jsonl",
-        )
+    transcript = _resolve_transcript_path(cid, transcript)
 
     parts = [
         f"{dim}ID:{reset} {cid}",

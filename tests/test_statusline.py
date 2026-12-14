@@ -96,6 +96,84 @@ class TestStatuslineRenderer(unittest.TestCase):
             self.assertEqual(proc.returncode, 0)
             self.assertIn(b"(new session)", proc.stdout)
 
+    def test_rewrites_buggy_legacy_antigravity_path_when_cli_transcript_exists(self) -> None:
+        os.environ["NO_COLOR"] = "1"
+        os.environ["AGY_STATUSLINE_SHOW_FULL"] = "1"
+        cid = "f0307f19-b0f9-4012-816b-ff2fe70b2189"
+        with tempfile.TemporaryDirectory() as tmp:
+            gemini_dir = Path(tmp) / ".gemini"
+            real_transcript = (
+                gemini_dir
+                / "antigravity-cli"
+                / "brain"
+                / cid
+                / ".system_generated"
+                / "logs"
+                / "transcript.jsonl"
+            )
+            real_transcript.parent.mkdir(parents=True, exist_ok=True)
+            real_transcript.write_text("{}\n", encoding="utf-8")
+
+            buggy_transcript = (
+                gemini_dir
+                / "antigravity"
+                / "brain"
+                / cid
+                / ".system_generated"
+                / "logs"
+                / "transcript.jsonl"
+            )
+            out = statusline.render_statusline(
+                {"conversation_id": cid, "transcript_path": str(buggy_transcript)}
+            )
+            self.assertIn(f"Transcript: {real_transcript}\n", out)
+            self.assertIn(
+                f"Full: {real_transcript.with_name('transcript_full.jsonl')}\n", out
+            )
+
+    def test_rewrites_buggy_legacy_path_before_transcript_flush_when_cli_dir_exists(self) -> None:
+        os.environ["NO_COLOR"] = "1"
+        cid = "00000000-0000-0000-0000-000000000001"
+        with tempfile.TemporaryDirectory() as tmp:
+            gemini_dir = Path(tmp) / ".gemini"
+            (gemini_dir / "antigravity-cli").mkdir(parents=True, exist_ok=True)
+
+            buggy_posix = (
+                f"{tmp.replace(os.sep, '/')}/.gemini/antigravity/brain/{cid}"
+                "/.system_generated/logs/transcript.jsonl"
+            )
+            expected_posix = (
+                f"{tmp.replace(os.sep, '/')}/.gemini/antigravity-cli/brain/{cid}"
+                "/.system_generated/logs/transcript.jsonl"
+            )
+            out = statusline.render_statusline(
+                {"conversation_id": cid, "transcript_path": buggy_posix}
+            )
+            self.assertIn(f"Transcript: {expected_posix}\n", out)
+
+    def test_keeps_legacy_path_if_file_actually_exists_there(self) -> None:
+        os.environ["NO_COLOR"] = "1"
+        cid = "11111111-1111-1111-1111-111111111111"
+        with tempfile.TemporaryDirectory() as tmp:
+            gemini_dir = Path(tmp) / ".gemini"
+            (gemini_dir / "antigravity-cli").mkdir(parents=True, exist_ok=True)
+            existing_legacy = (
+                gemini_dir
+                / "antigravity"
+                / "brain"
+                / cid
+                / ".system_generated"
+                / "logs"
+                / "transcript.jsonl"
+            )
+            existing_legacy.parent.mkdir(parents=True, exist_ok=True)
+            existing_legacy.write_text("{}\n", encoding="utf-8")
+
+            out = statusline.render_statusline(
+                {"conversation_id": cid, "transcript_path": str(existing_legacy)}
+            )
+            self.assertIn(f"Transcript: {existing_legacy}\n", out)
+
 
 class TestInstaller(unittest.TestCase):
     def test_install_doctor_replace_and_uninstall(self) -> None:
@@ -133,6 +211,13 @@ class TestInstaller(unittest.TestCase):
             self.assertNotIn("statusLine", settings)
             self.assertEqual(settings["colorScheme"], "solarized dark")
             self.assertFalse((cfg_dir / "statusline.py").exists())
+
+    def test_doctor_verifies_legacy_path_rewrite_under_gemini_antigravity_cli(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_dir = Path(tmp) / ".gemini" / "antigravity-cli"
+            rc = install.main(["install", "--config-dir", str(cfg_dir)])
+            self.assertEqual(rc, 0)
+            self.assertEqual(install.main(["doctor", "--config-dir", str(cfg_dir)]), 0)
 
 
 if __name__ == "__main__":

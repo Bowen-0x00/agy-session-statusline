@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "agy-session-statusline",
   "displayName": "AGY Session Statusline",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Zero-dependency Antigravity CLI statusLine that stacks the current session ID and full transcript.jsonl path underneath the built-in status bar for cross-agent context handoff.",
   "author": {
     "name": "Bowen-0x00",

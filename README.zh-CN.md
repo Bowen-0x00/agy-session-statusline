@@ -17,7 +17,8 @@ Transcript: ~/.gemini/antigravity-cli/brain/9cdb7034-5435-4f9d-9dc5-95f0a42eacae
 ## 特性
 
 - **无侵入叠加（`stack_with_default: true`）**：保留 `agy` 自带的模型、上下文和任务状态栏，在其下方额外显示两行会话定位信息。
-- **零外部依赖**：纯 Python 3.8+ 标准库实现（`json`、`os`、`sys`），无需 `jq`、Node.js 或任何第三方包。
+- **零外部依赖**：纯 Python 3.8+ 标准库实现（`json`、`os`、`re`、`sys`），无需 `jq`、Node.js 或任何第三方包。
+- **自动修正 CLI 轨迹路径**：兼容并自动修正 `agy` 上游状态栏 payload 中将 `.gemini/antigravity-cli/brain/...` 误报为 `.gemini/antigravity/brain/...` 的路径问题（若原路径真实存在则原样保留）。
 - **跨平台开箱即用**：完整支持 **Windows**（显式绑定 Python 解释器路径以适配 `cmd /c`）、**Linux**、**macOS** 与 **WSL**。
 - **稳定防禁用**：安全处理 UTF-8 / 中文会话标题；新会话发出第一条消息前优雅显示 `ID: (new session)`；永远返回退出码 `0`，避免被 `agy` 自动禁用状态栏。
 - **安全安装与自检**：安装/卸载前自动备份 `settings.json`，内置 `doctor` 自动校验输出与退出码，支持一键清理卸载。

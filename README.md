@@ -17,7 +17,8 @@ Transcript: ~/.gemini/antigravity-cli/brain/9cdb7034-5435-4f9d-9dc5-95f0a42eacae
 ## Features
 
 - **Non-intrusive (`stack_with_default: true`)**: Keeps Antigravity CLI's default status bar intact and stacks session metadata below it.
-- **Zero external dependencies**: Pure Python 3.8+ standard library (`json`, `os`, `sys`). No `jq`, no Node.js, no `pip install`.
+- **Zero external dependencies**: Pure Python 3.8+ standard library (`json`, `os`, `re`, `sys`). No `jq`, no Node.js, no `pip install`.
+- **Automatic CLI transcript path correction**: Detects and corrects Antigravity CLI payloads that report `.gemini/antigravity/brain/...` instead of the real `.gemini/antigravity-cli/brain/...` transcript path (while preserving paths that already exist on disk).
 - **Cross-platform**: Works out of the box on **Windows** (`cmd /c` with explicit Python path), **Linux**, **macOS**, and **WSL**.
 - **Safe & resilient**: Handles UTF-8 / CJK titles cleanly, gracefully renders `ID: (new session)` before the first message, and always exits `0` so `agy` never disables your status line.
 - **Safe installer & diagnostics**: Automatically backs up `settings.json`, verifies execution via `doctor`, and supports clean `uninstall`.
