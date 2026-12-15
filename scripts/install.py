@@ -101,6 +101,7 @@ def run_doctor(config_dir: Path) -> int:
         return 1
 
     cmd = str(sl["command"])
+    sample_cwd = str(config_dir)
     sample_transcript = (
         str(config_dir / "brain" / "12345678-abcd-ef01-2345-6789abcdef01" / ".system_generated" / "logs" / "transcript.jsonl")
     )
@@ -111,11 +112,18 @@ def run_doctor(config_dir: Path) -> int:
                 {
                     "conversation_id": "12345678-abcd-ef01-2345-6789abcdef01",
                     "conversation_title": "中文会话测试 / Doctor Check",
+                    "email": "doctor@example.com",
+                    "cwd": sample_cwd,
                     "transcript_path": sample_transcript,
                 },
                 ensure_ascii=False,
             ),
-            ["ID: 12345678-abcd-ef01-2345-6789abcdef01", f"Transcript: {sample_transcript}"],
+            [
+                "ID: 12345678-abcd-ef01-2345-6789abcdef01",
+                "Account: doctor@example.com",
+                f"CWD: {sample_cwd}",
+                f"Transcript: {sample_transcript}",
+            ],
         ),
         (
             "empty_cid",

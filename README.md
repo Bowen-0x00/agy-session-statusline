@@ -2,13 +2,14 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-A lightweight, zero-dependency **Antigravity CLI (`agy`)** `statusLine` plugin that stacks the current **Session ID** (`conversation_id`) and full **`transcript.jsonl`** path directly underneath the built-in status bar (`stack_with_default: true`).
+A lightweight, zero-dependency **Antigravity CLI (`agy`)** `statusLine` plugin that stacks the current **Session ID** (`conversation_id`), **Account** (`email`), **Working Directory** (`cwd`), and full **`transcript.jsonl`** path directly underneath the built-in status bar (`stack_with_default: true`).
 
-Built for fast **cross-agent context handoff**: copy the active transcript path at any time and hand it to another `agy` session, Claude Code, Codex, Cursor, or any CLI tool.
+Built for fast **cross-agent context handoff** and multi-window clarity: immediately see which directory and account each `agy` window is running in, and copy the active transcript path at any time to hand off to another `agy` session, Claude Code, Codex, Cursor, or any CLI tool.
 
 ```text
 READY │ Gemini 4 Neon (High) │ 12% ctx │ ...          <-- built-in status bar kept intact
-ID: 9cdb7034-5435-4f9d-9dc5-95f0a42eacae
+ID: 9cdb7034-5435-4f9d-9dc5-95f0a42eacae | Account: developer@example.com
+CWD: /path/to/your/workspace
 Transcript: ~/.gemini/antigravity-cli/brain/9cdb7034-5435-4f9d-9dc5-95f0a42eacae/.system_generated/logs/transcript.jsonl
 ```
 
@@ -18,6 +19,7 @@ Transcript: ~/.gemini/antigravity-cli/brain/9cdb7034-5435-4f9d-9dc5-95f0a42eacae
 
 - **Non-intrusive (`stack_with_default: true`)**: Keeps Antigravity CLI's default status bar intact and stacks session metadata below it.
 - **Zero external dependencies**: Pure Python 3.8+ standard library (`json`, `os`, `re`, `sys`). No `jq`, no Node.js, no `pip install`.
+- **Multi-window visibility**: Displays the launch working directory (`cwd`, falling back to `workspace.current_dir` / `workspace.project_dir`) and active signed-in account (`email`, with `AGY_AS_EMAIL` / `AGY_AS_ACCOUNT` fallback for `agy-as`), even before the first prompt is sent.
 - **Automatic CLI transcript path correction**: Detects and corrects Antigravity CLI payloads that report `.gemini/antigravity/brain/...` instead of the real `.gemini/antigravity-cli/brain/...` transcript path (while preserving paths that already exist on disk).
 - **Cross-platform**: Works out of the box on **Windows** (`cmd /c` with explicit Python path), **Linux**, **macOS**, and **WSL**.
 - **Safe & resilient**: Handles UTF-8 / CJK titles cleanly, gracefully renders `ID: (new session)` before the first message, and always exits `0` so `agy` never disables your status line.

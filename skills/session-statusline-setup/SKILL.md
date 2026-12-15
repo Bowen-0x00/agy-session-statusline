@@ -10,8 +10,9 @@ description: >-
 # AGY Session Statusline Setup
 
 This skill configures `agy-session-statusline` in `~/.gemini/antigravity-cli/`
-so Antigravity CLI stacks the current `ID` (`conversation_id`) and full
-`Transcript` (`transcript.jsonl`) path underneath the built-in status bar.
+so Antigravity CLI stacks the current `ID` (`conversation_id`), signed-in
+`Account` (`email`), launch `CWD` (`cwd`), and full `Transcript`
+(`transcript.jsonl`) path underneath the built-in status bar.
 
 ## Instructions
 

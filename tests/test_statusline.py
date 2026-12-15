@@ -22,6 +22,8 @@ class TestStatuslineRenderer(unittest.TestCase):
             "AGY_STATUSLINE_NO_COLOR",
             "AGY_STATUSLINE_SINGLE_LINE",
             "AGY_STATUSLINE_SHOW_FULL",
+            "AGY_AS_EMAIL",
+            "AGY_AS_ACCOUNT",
         ):
             os.environ.pop(key, None)
 
@@ -173,6 +175,86 @@ class TestStatuslineRenderer(unittest.TestCase):
                 {"conversation_id": cid, "transcript_path": str(existing_legacy)}
             )
             self.assertIn(f"Transcript: {existing_legacy}\n", out)
+
+    def test_renders_account_and_cwd_in_active_and_new_sessions(self) -> None:
+        os.environ["NO_COLOR"] = "1"
+        active = statusline.render_statusline(
+            {
+                "conversation_id": "cid-42",
+                "email": "alice@example.com",
+                "cwd": "/work/project-a",
+                "workspace": {"current_dir": "/work/other", "project_dir": "/work"},
+                "transcript_path": "/tmp/brain/cid-42/.system_generated/logs/transcript.jsonl",
+            }
+        )
+        self.assertEqual(
+            active,
+            "ID: cid-42 | Account: alice@example.com\n"
+            "CWD: /work/project-a\n"
+            "Transcript: /tmp/brain/cid-42/.system_generated/logs/transcript.jsonl\n",
+        )
+
+        new_sess = statusline.render_statusline(
+            {
+                "conversation_id": "",
+                "email": "alice@example.com",
+                "cwd": "/work/project-a",
+            }
+        )
+        self.assertEqual(
+            new_sess,
+            "ID: (new session) | Account: alice@example.com\n"
+            "CWD: /work/project-a\n",
+        )
+
+    def test_cwd_falls_back_to_workspace_and_account_falls_back_to_agy_as_env(self) -> None:
+        os.environ["NO_COLOR"] = "1"
+        os.environ["AGY_AS_EMAIL"] = "env-user@example.com"
+        out = statusline.render_statusline(
+            {
+                "conversation_id": "",
+                "workspace": {"current_dir": "/repo/sub", "project_dir": "/repo"},
+            }
+        )
+        self.assertEqual(
+            out,
+            "ID: (new session) | Account: env-user@example.com\n"
+            "CWD: /repo/sub\n",
+        )
+
+        # Payload email must override AGY_AS_EMAIL if account switched in-session
+        overridden = statusline.render_statusline(
+            {
+                "conversation_id": "",
+                "email": "switched@example.com",
+                "workspace": {"project_dir": "/repo"},
+            }
+        )
+        self.assertEqual(
+            overridden,
+            "ID: (new session) | Account: switched@example.com\n"
+            "CWD: /repo\n",
+        )
+
+    def test_single_line_includes_account_cwd_transcript_and_full(self) -> None:
+        os.environ["AGY_STATUSLINE_NO_COLOR"] = "1"
+        os.environ["AGY_STATUSLINE_SINGLE_LINE"] = "1"
+        os.environ["AGY_STATUSLINE_SHOW_FULL"] = "1"
+        out = statusline.render_statusline(
+            {
+                "conversation_id": "id-2",
+                "email": "bob@example.com",
+                "cwd": "/work/a",
+                "transcript_path": "/tmp/brain/id-2/.system_generated/logs/transcript.jsonl",
+            }
+        )
+        self.assertEqual(
+            out,
+            "ID: id-2 | Account: bob@example.com | CWD: /work/a | "
+            "Transcript: /tmp/brain/id-2/.system_generated/logs/transcript.jsonl | Full: "
+            + os.path.join("/tmp/brain/id-2/.system_generated/logs", "transcript_full.jsonl")
+            + "\n",
+        )
 
 
 class TestInstaller(unittest.TestCase):

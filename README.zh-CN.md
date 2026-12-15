@@ -2,13 +2,14 @@
 
 [English](README.md) | **简体中文**
 
-一个轻量、零依赖的 **Antigravity CLI (`agy`)** 自定义 `statusLine` 插件：通过 `"stack_with_default": true` 保留默认状态栏，并在其下方叠加显示当前会话的 **Session ID**（`conversation_id`）与完整的 **`transcript.jsonl`** 路径。
+一个轻量、零依赖的 **Antigravity CLI (`agy`)** 自定义 `statusLine` 插件：通过 `"stack_with_default": true` 保留默认状态栏，并在其下方叠加显示当前会话的 **Session ID**（`conversation_id`）、**当前账号**（`email`）、**启动工作目录**（`cwd`）与完整的 **`transcript.jsonl`** 路径。
 
-专为**跨 Agent 上下文交接**设计：随时复制当前会话的轨迹文件路径，直接丢给另一个 `agy` 会话、Claude Code、Codex 或 Cursor 继续接力。
+专为**多窗口区分与跨 Agent 上下文交接**设计：一眼看清每个 `agy` 窗口所在的目录和登录账号，并可随时复制当前会话的轨迹文件路径，直接丢给另一个 `agy` 会话、Claude Code、Codex 或 Cursor 继续接力。
 
 ```text
 READY │ Gemini 4 Neon (High) │ 12% ctx │ ...          <-- 保留原生默认状态栏
-ID: 9cdb7034-5435-4f9d-9dc5-95f0a42eacae
+ID: 9cdb7034-5435-4f9d-9dc5-95f0a42eacae | Account: developer@example.com
+CWD: /path/to/your/workspace
 Transcript: ~/.gemini/antigravity-cli/brain/9cdb7034-5435-4f9d-9dc5-95f0a42eacae/.system_generated/logs/transcript.jsonl
 ```
 
@@ -18,6 +19,7 @@ Transcript: ~/.gemini/antigravity-cli/brain/9cdb7034-5435-4f9d-9dc5-95f0a42eacae
 
 - **无侵入叠加（`stack_with_default: true`）**：保留 `agy` 自带的模型、上下文和任务状态栏，在其下方额外显示两行会话定位信息。
 - **零外部依赖**：纯 Python 3.8+ 标准库实现（`json`、`os`、`re`、`sys`），无需 `jq`、Node.js 或任何第三方包。
+- **多窗口信息一目了然**：同时显示启动时的当前工作目录（`cwd`，依次回退 `workspace.current_dir` / `workspace.project_dir`）与当前登录账号（`email`，支持 `agy-as` 的 `AGY_AS_EMAIL` / `AGY_AS_ACCOUNT` 回退），新会话发出第一条消息前即可立即显示。
 - **自动修正 CLI 轨迹路径**：兼容并自动修正 `agy` 上游状态栏 payload 中将 `.gemini/antigravity-cli/brain/...` 误报为 `.gemini/antigravity/brain/...` 的路径问题（若原路径真实存在则原样保留）。
 - **跨平台开箱即用**：完整支持 **Windows**（显式绑定 Python 解释器路径以适配 `cmd /c`）、**Linux**、**macOS** 与 **WSL**。
 - **稳定防禁用**：安全处理 UTF-8 / 中文会话标题；新会话发出第一条消息前优雅显示 `ID: (new session)`；永远返回退出码 `0`，避免被 `agy` 自动禁用状态栏。

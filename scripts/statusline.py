@@ -2,7 +2,7 @@
 """Zero-dependency Antigravity CLI (agy) statusLine renderer.
 
 Reads the statusLine JSON payload from stdin and prints the active session's
-conversation ID and transcript path so they can be shared across agents.
+conversation ID, signed-in account, working directory, and transcript path.
 """
 
 import json
@@ -16,6 +16,34 @@ _LEGACY_APP_DIR_RE = re.compile(r"([\\/]\.gemini[\\/])antigravity([\\/]brain[\\/
 def _is_truthy(name: str) -> bool:
     val = os.environ.get(name, "").strip().lower()
     return val not in ("", "0", "false", "no")
+
+
+def _resolve_cwd(data: dict) -> str:
+    """Resolve the working directory where Antigravity CLI was launched."""
+    cwd = str(data.get("cwd") or "").strip()
+    if cwd:
+        return cwd
+
+    workspace = data.get("workspace")
+    if isinstance(workspace, dict):
+        for key in ("current_dir", "project_dir"):
+            val = str(workspace.get(key) or "").strip()
+            if val:
+                return val
+    return ""
+
+
+def _resolve_account(data: dict) -> str:
+    """Resolve the active signed-in account for this CLI process."""
+    email = str(data.get("email") or "").strip()
+    if email:
+        return email
+
+    for env_key in ("AGY_AS_EMAIL", "AGY_AS_ACCOUNT"):
+        val = os.environ.get(env_key, "").strip()
+        if val:
+            return val
+    return ""
 
 
 def _resolve_transcript_path(cid: str, transcript: str) -> str:
@@ -72,26 +100,31 @@ def render_statusline(data: dict) -> str:
     reset = "" if no_color else "\033[0m"
 
     cid = str(data.get("conversation_id") or data.get("session_id") or "").strip()
-    transcript = str(data.get("transcript_path") or "").strip()
+    account = _resolve_account(data)
+    cwd = _resolve_cwd(data)
 
-    if not cid:
-        return f"{dim}ID:{reset} (new session)\n"
+    id_part = f"{dim}ID:{reset} {cid if cid else '(new session)'}"
+    header_parts = [id_part]
+    if account:
+        header_parts.append(f"{dim}Account:{reset} {account}")
 
-    transcript = _resolve_transcript_path(cid, transcript)
+    lines = [" | ".join(header_parts)]
+    if cwd:
+        lines.append(f"{dim}CWD:{reset} {cwd}")
 
-    parts = [
-        f"{dim}ID:{reset} {cid}",
-        f"{dim}Transcript:{reset} {transcript}",
-    ]
-
-    if show_full:
-        full_path = _derive_full_transcript_path(transcript)
-        if full_path:
-            parts.append(f"{dim}Full:{reset} {full_path}")
+    if cid:
+        transcript = _resolve_transcript_path(
+            cid, str(data.get("transcript_path") or "").strip()
+        )
+        lines.append(f"{dim}Transcript:{reset} {transcript}")
+        if show_full:
+            full_path = _derive_full_transcript_path(transcript)
+            if full_path:
+                lines.append(f"{dim}Full:{reset} {full_path}")
 
     if single_line:
-        return " | ".join(parts) + "\n"
-    return "\n".join(parts) + "\n"
+        return " | ".join(lines) + "\n"
+    return "\n".join(lines) + "\n"
 
 
 def main() -> None:
